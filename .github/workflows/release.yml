@@ -44,7 +44,7 @@ jobs:
         run: npm run check
       # 🐳 build: the assets target, tagged for ghcr.io
       - run: npm run docker:assets:build -- --tag "$IMAGE"
-      # 🔍 verify: /out holds index.html, 404.html, _next/, analytics/
+      # 🔍 verify: /out holds index.html, 404.html, _next/, reserve/, trade/, profile/
       - run: npm run docker:assets:verify -- --tag "$IMAGE"
       # 🔑 login: ghcr.io with the workflow token (no stored secret)
       - uses: docker/login-action@v4

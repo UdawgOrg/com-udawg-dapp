@@ -22,8 +22,15 @@
 
 import { readPackageIdentity } from "../../../lib/tool-lib.mjs";
 
-/** Paths under /out that every static export must hold. */
-export const REQUIRED_OUT_PATHS = ["index.html", "404.html", "_next", "analytics/index.html"];
+/** Paths under /out that the dapp static export must hold (the dapp has no admin globe page). */
+export const REQUIRED_OUT_PATHS = [
+  "index.html",
+  "404.html",
+  "_next",
+  "reserve/index.html",
+  "trade/index.html",
+  "profile/index.html",
+];
 
 /**
  * Resolves the image tag from `--tag <name>` or the package name.
