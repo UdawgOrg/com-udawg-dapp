@@ -9,7 +9,7 @@
 # 🔁 Moves to UdawgOrg/com-udawg-infra reusable-release.yml with
 #    `kind: assets` (TEMPLATES §2) once INFRA-05 ships it. That workflow
 #    also runs `npm run deploy:static` on the Swarm manager over Tailscale.
-# 📈 www and dapp set `ARG NEXT_PUBLIC_ANALYTICS="1"` in their Dockerfile.
+# 📈 DAPP-05 sets `ARG NEXT_PUBLIC_ANALYTICS="1"` in the Dockerfile; until then the tracker is off.
 # ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
 # =============================================================================
 

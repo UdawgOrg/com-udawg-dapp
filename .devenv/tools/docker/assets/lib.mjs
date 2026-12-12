@@ -36,7 +36,7 @@ export const REQUIRED_OUT_PATHS = [
  * Resolves the image tag from `--tag <name>` or the package name.
  *
  * @param {string[]} args - Forwarded CLI arguments.
- * @returns {string} Image reference, e.g. `com-udawg-tpl-nextjs:local`.
+ * @returns {string} Image reference, e.g. `com-udawg-dapp:local`.
  */
 export function resolveImageTag(args) {
   const at = args.indexOf("--tag");
