@@ -51,3 +51,100 @@ body {
 a {
   color: inherit;
 }
+
+/* 🐶 dapp shell */
+:root {
+  --accent: #f5a623;
+  --muted: color-mix(in srgb, var(--foreground) 60%, transparent);
+  --line: color-mix(in srgb, var(--foreground) 15%, transparent);
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header nav ul {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header a {
+  text-decoration: none;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.brand-tag {
+  color: var(--accent);
+}
+
+.wallet-group {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.wallet {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.wallet:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.wallet-note,
+.note {
+  color: var(--muted);
+}
+
+.page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.card h2 {
+  margin-top: 0;
+  font-size: 1.125rem;
+}
+
+.site-footer {
+  padding: 1.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}

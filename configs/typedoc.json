@@ -1,5 +1,11 @@
 {
-  "name": "com-udawg-tpl-nextjs",
-  "entryPoints": ["../src/lib/amount.ts", "../src/lib/api.ts", "../src/lib/api-error.ts"],
+  "name": "com-udawg-dapp",
+  "entryPoints": [
+    "../src/lib/amount.ts",
+    "../src/lib/api.ts",
+    "../src/lib/api-error.ts",
+    "../src/lib/tronlink.ts",
+    "../src/lib/nav.ts"
+  ],
   "out": "../docs"
 }
