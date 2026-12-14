@@ -8,17 +8,13 @@
  * SPDX-License-Identifier: Apache-2.0
  * ============================================================== */
 
+import type { WalletTronWeb } from "./wallet-tron-web";
+
 /** The part of the injected `window.tronLink` the shell uses. */
 export interface TronLinkProvider {
   ready?: boolean;
   request: (args: {
     method: "tron_requestAccounts";
   }) => Promise<{ code: number; message?: string } | "" | undefined>;
-  tronWeb?:
-    | {
-        defaultAddress?: { base58?: string | false };
-        /** TIP-191 message signing; TronLink shows the text before it signs. */
-        trx?: { signMessageV2?: (message: string) => Promise<string> };
-      }
-    | false;
+  tronWeb?: WalletTronWeb | false;
 }
