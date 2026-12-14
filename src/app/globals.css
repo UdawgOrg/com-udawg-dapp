@@ -148,3 +148,29 @@ a {
   color: var(--muted);
   text-align: center;
 }
+
+.login {
+  max-width: 32rem;
+}
+
+.facts {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}

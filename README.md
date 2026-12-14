@@ -34,7 +34,13 @@ Today it is the app shell: the pages, the header with the TronLink button, and t
 
 ## 🔗 2. TronLink
 
-`src/lib/tronlink.ts` finds the `window.tronLink` that the extension injects, asks it for accounts with `tron_requestAccounts`, and reads the base58 address. The header button shows the short address, a hint when the wallet is locked or the request is refused, or a link to install TronLink. No SDK is loaded, so the page keeps `script-src 'self'` from the NGINX CSP in `TEMPLATES.md`. Balances, signing and the SSO sync with `auth.udawg.com` come with DAPP-01 to DAPP-03, through `@udawgorg/contracts` and `apiFetch`.
+`src/lib/tronlink.ts` finds the `window.tronLink` that the extension injects, asks it for accounts with `tron_requestAccounts`, and reads the base58 address. No SDK is loaded, so the page keeps `script-src 'self'` from the NGINX CSP in `TEMPLATES.md`.
+
+Sign-in lives on `/login/` (`src/lib/sso.ts`). The dapp asks `auth.udawg.com` for a nonce (`POST /v1/auth/tron/nonce`), TronLink signs the login message with `signMessageV2`, and `POST /v1/auth/tron/verify` checks it and sets the `HttpOnly` `.udawg.com` cookie. The dapp never sees the token. The header reads `GET /v1/session` and shows the address with **Sign out** (`POST /v1/auth/logout`), or a **Sign in** link.
+
+`/login/` is also `OAUTH_LOGIN_URL` for Sign in with Udawg (AUTH-06). When `return_to` is `https://auth.udawg.com/oauth2/authorize?…`, the page goes back there after sign-in; any other target is ignored, so it is never an open redirect (`src/lib/return-to.ts`).
+
+`/profile/` reads `GET api.udawg.com/v1/dapp/profile` with the cookie and shows the name, wallet and Telegram link, live RP and XP, the imported bot ledger (level, RP, XP, bot TRX balance) and the live TronLink TRX, UDAWG and pending HODL reward. Every amount is a `bigint` (D14).
 
 ## 📈 3. Analytics
 
@@ -121,12 +127,15 @@ src/
 ├── app/
 │   ├── layout.tsx              # header, footer, metadata, AnalyticsScript
 │   ├── page.tsx                # home
-│   ├── reserve/ trade/ profile/
+│   ├── reserve/ trade/ profile/ login/
 │   ├── analytics-script.tsx    # NEXT_PUBLIC_ANALYTICS=1 only
 │   └── globals.css             # light and dark from the system setting
-├── components/                 # site header and footer, connect button, coming soon
+├── components/                 # header and footer, account button, login panel, profile view, coming soon
 └── lib/
     ├── tronlink.ts             # detect and connect TronLink (types in tronlink-*.ts, connect-result.ts)
+    ├── sso.ts                  # TronLink sign-in, session, sign-out with auth.udawg.com
+    ├── return-to.ts            # the only return target: auth /oauth2/authorize
+    ├── profile-rows.ts         # /v1/dapp/profile as bigint-formatted rows
     ├── nav.ts                  # pages and their issues
     ├── amount.ts               # bigint format for sun and UDAWG base units
     └── api.ts · api-error.ts   # apiFetch for api.udawg.com (credentials: "include")

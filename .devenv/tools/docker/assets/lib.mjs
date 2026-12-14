@@ -30,6 +30,7 @@ export const REQUIRED_OUT_PATHS = [
   "reserve/index.html",
   "trade/index.html",
   "profile/index.html",
+  "login/index.html",
 ];
 
 /**
