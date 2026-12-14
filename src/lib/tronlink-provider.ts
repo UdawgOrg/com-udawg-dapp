@@ -14,5 +14,11 @@ export interface TronLinkProvider {
   request: (args: {
     method: "tron_requestAccounts";
   }) => Promise<{ code: number; message?: string } | "" | undefined>;
-  tronWeb?: { defaultAddress?: { base58?: string | false } } | false;
+  tronWeb?:
+    | {
+        defaultAddress?: { base58?: string | false };
+        /** TIP-191 message signing; TronLink shows the text before it signs. */
+        trx?: { signMessageV2?: (message: string) => Promise<string> };
+      }
+    | false;
 }

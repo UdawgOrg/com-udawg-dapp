@@ -67,6 +67,7 @@ SPDX-License-Identifier: Apache-2.0
 - This is `dapp.udawg.com`, a static export (`output: "export"`) from `com-udawg-tpl-nextjs`, with no server code and no API routes.
 - It is 100% non-custodial: TronLink signs every transaction in the browser. `src/lib/tronlink.ts` connects it without an SDK, so the CSP stays `script-src 'self'`. The dapp never stores a key, a token or the address.
 - The session is the `.udawg.com` `HttpOnly` cookie from `com-udawg-auth`. Every call to `api.udawg.com` or `auth.udawg.com` goes through `apiFetch` in `src/lib/api.ts` (`credentials: "include"`). Amounts go through `src/lib/amount.ts` as `bigint`.
+- Sign-in is on `/login/` (`src/lib/sso.ts`): nonce, TronLink `signMessageV2`, verify; `auth.udawg.com` sets the cookie. `/login/` is `OAUTH_LOGIN_URL` for Sign in with Udawg and returns only to `auth.udawg.com/oauth2/authorize` (`src/lib/return-to.ts`). `/profile/` reads `/v1/dapp/profile`.
 - Wallet actions are unsigned transactions from `@udawgorg/contracts`, signed in TronLink.
 - Pages and the issue that fills each live in `src/lib/nav.ts`. The admin globe page and `globe.gl` are gone; `docker:assets:verify` checks the dapp pages instead.
 - The analytics script loads only with `NEXT_PUBLIC_ANALYTICS=1`, which DAPP-05 turns on in `release.yml`.

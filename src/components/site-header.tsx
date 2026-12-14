@@ -1,7 +1,7 @@
 /** ==============================================================
  * 🧭 Site header
  * ---------------------------------------------------------------
- * The top bar: brand, the dapp pages and the TronLink button.
+ * The top bar: brand, the dapp pages and the account button.
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -10,7 +10,7 @@
 
 import Link from "next/link";
 import { NAV_PAGES } from "@/lib/nav";
-import { ConnectButton } from "./connect-button";
+import { AccountButton } from "./account-button";
 
 /**
  * The header shown on every page.
@@ -32,7 +32,7 @@ export function SiteHeader() {
           ))}
         </ul>
       </nav>
-      <ConnectButton />
+      <AccountButton />
     </header>
   );
 }
