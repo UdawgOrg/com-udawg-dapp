@@ -143,6 +143,33 @@ describe("createNodeReader", () => {
     ).rejects.toThrow(/node answered 429/);
   });
 
+  it("fails a call that the node never answers", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: URL, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => {
+              reject(init.signal?.reason as Error);
+            });
+          }),
+      ),
+    );
+    await expect(
+      readUdawgV1State(createNodeReader(undefined, { ...FAST, timeoutMs: 20 }), "mainnet"),
+    ).rejects.toThrow(/node timed out/);
+  });
+
+  it("reports an unreachable node", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))),
+    );
+    await expect(readUdawgV1State(createNodeReader(undefined, FAST), "mainnet")).rejects.toThrow(
+      /node unreachable/,
+    );
+  });
+
   it("reads how long the node is suspended", () => {
     expect(suspendedMs('{"Error":"... the query server is suspended for 5 s. ..."}')).toBe(5_000);
     expect(suspendedMs("Too Many Requests")).toBe(0);

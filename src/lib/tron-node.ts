@@ -45,14 +45,23 @@ export interface NodePacing {
   readonly gapMs: number;
   /** The wait before each retry after HTTP 429 (ms); its length is the retry count. */
   readonly backoffMs: readonly number[];
+  /** Give up on one call after this long (ms); defaults to NODE_TIMEOUT_MS. */
+  readonly timeoutMs?: number;
 }
+
+/** A node that accepts the connection but never answers fails after this long. */
+export const NODE_TIMEOUT_MS = 10_000;
 
 /**
  * TronGrid allows 300 request credits a second without a key, and a constant
  * call costs about 60, so the reader keeps about four calls a second and, after
  * a 429, waits as long as the node says it is suspended.
  */
-export const DEFAULT_PACING: NodePacing = { gapMs: 250, backoffMs: [1_000, 2_000, 4_000] };
+export const DEFAULT_PACING: NodePacing = {
+  gapMs: 250,
+  backoffMs: [1_000, 2_000, 4_000],
+  timeoutMs: NODE_TIMEOUT_MS,
+};
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -90,6 +99,7 @@ export function createNodeReader(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
+        signal: AbortSignal.timeout(pacing.timeoutMs ?? NODE_TIMEOUT_MS),
       });
       const wait = pacing.backoffMs[attempt];
       if (response.status !== 429 || wait === undefined) return response;
@@ -107,15 +117,22 @@ export function createNodeReader(
         return Promise.reject(new Error("the node reader is read-only; sign in TronLink"));
       },
       async triggerConstantContract(contractAddress, functionSelector, _options, parameter) {
-        const response = await serial(
-          JSON.stringify({
-            owner_address: contractAddress,
-            contract_address: contractAddress,
-            function_selector: functionSelector,
-            parameter: encodeParameters(parameter),
-            visible: true,
-          }),
-        );
+        const body = JSON.stringify({
+          owner_address: contractAddress,
+          contract_address: contractAddress,
+          function_selector: functionSelector,
+          parameter: encodeParameters(parameter),
+          visible: true,
+        });
+        let response: Response;
+        try {
+          response = await serial(body);
+        } catch (error) {
+          const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+          return {
+            result: { result: false, message: timedOut ? "node timed out" : "node unreachable" },
+          };
+        }
         if (!response.ok) {
           return { result: { result: false, message: `node answered ${String(response.status)}` } };
         }

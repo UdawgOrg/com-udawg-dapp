@@ -35,13 +35,18 @@ const reader = createNodeReader();
  */
 export function ReserveView() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
+  // One read at a time: Refresh is off until the current read settles.
+  const [reading, setReading] = useState(false);
 
   const refresh = useCallback(async () => {
+    setReading(true);
     try {
       const data = await readUdawgV1State(reader, "mainnet");
       setLoad({ state: "ok", data, at: new Date() });
     } catch {
       setLoad({ state: "error" });
+    } finally {
+      setReading(false);
     }
   }, []);
 
@@ -91,8 +96,8 @@ export function ReserveView() {
         </>
       ) : null}
       {load.state !== "loading" ? (
-        <button type="button" className="wallet" onClick={() => void refresh()}>
-          Refresh
+        <button type="button" className="wallet" onClick={() => void refresh()} disabled={reading}>
+          {reading ? "Reading…" : "Refresh"}
         </button>
       ) : null}
     </>
