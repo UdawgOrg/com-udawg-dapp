@@ -91,7 +91,7 @@ describe("createNodeReader", () => {
     );
   });
 
-  it("encodes uint256 arguments and refuses anything else", async () => {
+  it("encodes uint256 and address arguments and refuses anything else", async () => {
     const bodies = stubNode();
     const reader = createNodeReader("https://nile.trongrid.io");
     await reader.transactionBuilder.triggerConstantContract(TOKEN, "reserve()", {}, [
@@ -101,11 +101,16 @@ describe("createNodeReader", () => {
       url: "https://nile.trongrid.io/wallet/triggerconstantcontract",
       parameter: word(255n),
     });
+    await reader.transactionBuilder.triggerConstantContract(TOKEN, "balanceOf(address)", {}, [
+      { type: "address", value: TOKEN },
+    ]);
+    // The word is the 20 address bytes after the 0x41 prefix, left-padded.
+    expect(String(bodies[1]?.parameter)).toMatch(/^0{24}[0-9a-f]{40}$/);
     await expect(
-      reader.transactionBuilder.triggerConstantContract(TOKEN, "balanceOf(address)", {}, [
-        { type: "address", value: TOKEN },
+      reader.transactionBuilder.triggerConstantContract(TOKEN, "flag(bool)", {}, [
+        { type: "bool", value: "true" },
       ]),
-    ).rejects.toThrow(/unsupported read parameter type address/);
+    ).rejects.toThrow(/unsupported read parameter type bool/);
   });
 
   it("runs one call at a time and retries a rate limit", async () => {

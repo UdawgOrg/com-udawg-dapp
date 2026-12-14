@@ -29,6 +29,7 @@ export const REQUIRED_OUT_PATHS = [
   "_next",
   "reserve/index.html",
   "trade/index.html",
+  "tokenomics/index.html",
   "profile/index.html",
   "login/index.html",
 ];
