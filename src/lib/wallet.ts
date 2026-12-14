@@ -31,8 +31,44 @@ export type { BuildTransaction, SendResult, WalletTronWeb };
  * @returns True for a mainnet node.
  */
 export function isMainnetHost(host: string | undefined): boolean {
-  if (host === undefined || host === "") return false;
-  return !/nile|shasta|testnet|localhost|127\.0\.0\.1/i.test(host);
+  const name = hostnameOf(host);
+  if (name === undefined) return false;
+  if (TEST_NETWORK.test(name)) return false;
+  return !isLocalOrPrivate(name);
+}
+
+/** Names of TRON test networks in a node's hostname. */
+const TEST_NETWORK = /(^|[.-])(nile|nileex|shasta|testnet)([.-]|$)/;
+
+/** The lower-case hostname of a node URL, or undefined when it is not an http(s) URL. */
+function hostnameOf(host: string | undefined): string | undefined {
+  const text = host?.trim();
+  if (!text) return undefined;
+  try {
+    const url = new URL(text);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+    return url.hostname.toLowerCase().replace(/\.$/, "") || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** True for loopback, unspecified, link-local and private hosts. */
+function isLocalOrPrivate(name: string): boolean {
+  if (name === "localhost" || name.endsWith(".localhost") || name.endsWith(".local")) return true;
+  if (name.startsWith("[")) return true; // every IPv6 literal: no public TRON node is addressed that way
+  const octets = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(name);
+  if (!octets) return false;
+  const a = Number(octets[1]);
+  const b = Number(octets[2]);
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  );
 }
 
 /**
