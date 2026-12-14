@@ -42,6 +42,8 @@ Sign-in lives on `/login/` (`src/lib/sso.ts`). The dapp asks `auth.udawg.com` fo
 
 `/profile/` reads `GET api.udawg.com/v1/dapp/profile` with the cookie and shows the name, wallet and Telegram link, live RP and XP, the imported bot ledger (level, RP, XP, bot TRX balance) and the live TronLink TRX, UDAWG and pending HODL reward. Every amount is a `bigint` (D14).
 
+`/reserve/` is the Proof-of-Reserve explorer (DAPP-02). It reads `reserve()`, `totalSupply()`, `circulatingSupply()`, `hodlSupply()`, the fees and `claimPeriod()` straight from the UDAWG v1 contract through `readUdawgV1State` in `@udawgorg/contracts`. `src/lib/tron-node.ts` is a read-only `TronWebLike` over the node HTTP API (`NEXT_PUBLIC_TRON_NODE_URL`, default `https://api.trongrid.io`, already in the CSP), so no SDK is loaded and nothing goes through an UpDawg server. TronGrid allows 300 request credits a second without a key, so the reader runs one call at a time, 250 ms apart, and waits out a 429.
+
 ## 📈 3. Analytics
 
 The cookieless tracker loads only when the build sets `NEXT_PUBLIC_ANALYTICS=1` (D19). The shell builds without it; DAPP-05 turns it on once `com-udawg-analytics` serves the script.
@@ -136,6 +138,8 @@ src/
     ├── sso.ts                  # TronLink sign-in, session, sign-out with auth.udawg.com
     ├── return-to.ts            # the only return target: auth /oauth2/authorize
     ├── profile-rows.ts         # /v1/dapp/profile as bigint-formatted rows
+    ├── tron-node.ts            # read-only, paced TronWebLike over the node HTTP API
+    ├── reserve-rows.ts         # UDAWG v1 state as bigint-formatted rows
     ├── nav.ts                  # pages and their issues
     ├── amount.ts               # bigint format for sun and UDAWG base units
     └── api.ts · api-error.ts   # apiFetch for api.udawg.com (credentials: "include")

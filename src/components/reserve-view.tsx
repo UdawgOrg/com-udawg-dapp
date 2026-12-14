@@ -1,0 +1,100 @@
+/** ==============================================================
+ * 🏦 Reserve view
+ * ---------------------------------------------------------------
+ * The Proof-of-Reserve explorer: reads reserve(), totalSupply(),
+ * circulatingSupply(), hodlSupply() and the fees straight from
+ * the UDAWG v1 contract through @udawgorg/contracts and a public
+ * node, with no UpDawg server in between. Visitors can check the
+ * numbers themselves on Tronscan. Reads are paced for the public
+ * node's rate limit, so the first load can take a few seconds.
+ *
+ * ---------------------------------------------------------------
+ * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
+ * SPDX-License-Identifier: Apache-2.0
+ * ============================================================== */
+
+"use client";
+
+import { addressOf, readUdawgV1State, type UdawgV1State } from "@udawgorg/contracts";
+import { useCallback, useEffect, useState } from "react";
+import { reserveRows } from "@/lib/reserve-rows";
+import { createNodeReader } from "@/lib/tron-node";
+
+type Load =
+  { state: "loading" } | { state: "error" } | { state: "ok"; data: UdawgV1State; at: Date };
+
+const TOKEN = addressOf("mainnet", "UdawgV1");
+
+/** One reader for the page, so every read shares its pacing queue. */
+const reader = createNodeReader();
+
+/**
+ * The reserve page body.
+ *
+ * @returns The live reserve cards, or an error with a retry.
+ */
+export function ReserveView() {
+  const [load, setLoad] = useState<Load>({ state: "loading" });
+
+  const refresh = useCallback(async () => {
+    try {
+      const data = await readUdawgV1State(reader, "mainnet");
+      setLoad({ state: "ok", data, at: new Date() });
+    } catch {
+      setLoad({ state: "error" });
+    }
+  }, []);
+
+  useEffect(() => {
+    let live = true;
+    readUdawgV1State(reader, "mainnet")
+      .then((data) => {
+        if (live) setLoad({ state: "ok", data, at: new Date() });
+      })
+      .catch(() => {
+        if (live) setLoad({ state: "error" });
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  return (
+    <>
+      <p className="note">
+        Read live from the UDAWG v1 contract{" "}
+        <a href={`https://tronscan.org/#/contract/${TOKEN}`} target="_blank" rel="noreferrer">
+          {TOKEN}
+        </a>{" "}
+        on TRON mainnet.
+      </p>
+      {load.state === "loading" ? <p className="note">Reading the chain…</p> : null}
+      {load.state === "error" ? <p role="alert">The chain could not be read right now.</p> : null}
+      {load.state === "ok" ? (
+        <>
+          <ul className="cards">
+            {reserveRows(load.data).map((section) => (
+              <li key={section.title} className="card">
+                <h2>{section.title}</h2>
+                <dl className="facts">
+                  {section.rows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <p className="note">Read at {load.at.toLocaleTimeString()}.</p>
+        </>
+      ) : null}
+      {load.state !== "loading" ? (
+        <button type="button" className="wallet" onClick={() => void refresh()}>
+          Refresh
+        </button>
+      ) : null}
+    </>
+  );
+}
