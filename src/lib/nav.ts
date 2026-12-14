@@ -37,6 +37,13 @@ export const NAV_PAGES: readonly NavPage[] = [
     issue: { id: "DAPP-03", number: 3 },
   },
   {
+    href: "/tokenomics/",
+    label: "Tokenomics",
+    summary:
+      "Where UDAWG stands: reserve, supply, the HODL pool, fees, the treasury balance and who pays the energy.",
+    issue: { id: "DAPP-04", number: 4 },
+  },
+  {
     href: "/profile/",
     label: "Profile",
     summary:

@@ -46,6 +46,8 @@ Sign-in lives on `/login/` (`src/lib/sso.ts`). The dapp asks `auth.udawg.com` fo
 
 `/trade/` is buy and sell with the live fee tier, and the holder reward (DAPP-03). Quotes use `udawgV1QuoteBuy` and `udawgV1QuoteSell` from `@udawgorg/contracts` on the live state, with the 1% bonus on whole multiples of 108 TRX. UDAWG v1 has no minimum-out, so just before TronLink signs, the page re-reads the state and stops when the quote fell by more than 1% (`src/lib/trade.ts`). `src/lib/wallet.ts` builds the unsigned transaction with the package's builders on TronLink's own node, has TronLink sign it, and broadcasts it. It refuses unless TronLink is on mainnet. The holder card reads the balance and last claim through TronLink and offers `claimReward()` when something is claimable.
 
+`/tokenomics/` is the tokenomics dashboard (DAPP-04, D13). It shows the reserve and price, the supply and the HODL pool with its share, the fee tier and where each fee goes, and the treasury: v1's `owner()` and its UDAWG balance and share of supply. It also shows who pays the energy (D15): UDAWG v1's `consume_user_resource_percent` and `origin_energy_limit`, and each paying account's 24-hour use, through `readEnergyMetrics` from `@udawgorg/contracts`. The treasury and energy cards fail on their own, so one bad read never hides the rest. Burns and price history need an indexed event history, so they wait for the `com-udawg-api` socket (DAPP-05).
+
 ## 📈 3. Analytics
 
 The cookieless tracker loads only when the build sets `NEXT_PUBLIC_ANALYTICS=1` (D19). The shell builds without it; DAPP-05 turns it on once `com-udawg-analytics` serves the script.
@@ -140,7 +142,9 @@ src/
     ├── sso.ts                  # TronLink sign-in, session, sign-out with auth.udawg.com
     ├── return-to.ts            # the only return target: auth /oauth2/authorize
     ├── profile-rows.ts         # /v1/dapp/profile as bigint-formatted rows
-    ├── tron-node.ts            # read-only, paced TronWebLike over the node HTTP API
+    ├── tron-node.ts            # read-only, paced reader: views, contract settings, energy
+    ├── tron-address.ts         # base58check ⇄ hex TRON addresses, no SDK
+    ├── tokenomics.ts           # treasury, energy sponsorship and the dashboard rows
     ├── reserve-rows.ts         # UDAWG v1 state as bigint-formatted rows
     ├── trade.ts                # amount parsing, quotes, the 1% price-move guard, the reward
     ├── wallet.ts               # build, sign in TronLink, broadcast (mainnet only)
