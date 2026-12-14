@@ -119,6 +119,39 @@ describe("isMainnetHost", () => {
     expect(isMainnetHost("https://api.shasta.trongrid.io")).toBe(false);
     expect(isMainnetHost(undefined)).toBe(false);
   });
+
+  it("trims the host and refuses blank, non-http and malformed values", () => {
+    expect(isMainnetHost("  https://api.trongrid.io  ")).toBe(true);
+    expect(isMainnetHost("https://API.TronGrid.io.")).toBe(true);
+    expect(isMainnetHost("   ")).toBe(false);
+    expect(isMainnetHost("api.trongrid.io")).toBe(false);
+    expect(isMainnetHost("ftp://api.trongrid.io")).toBe(false);
+  });
+
+  it("refuses loopback, unspecified and private hosts", () => {
+    for (const host of [
+      "http://localhost:8090",
+      "http://node.localhost",
+      "http://tron.local",
+      "http://127.0.0.1:8090",
+      "http://0.0.0.0:8090",
+      "http://[::1]:8090",
+      "http://10.0.0.5",
+      "http://172.16.1.1",
+      "http://172.31.255.255",
+      "http://192.168.1.10",
+      "http://169.254.0.1",
+    ]) {
+      expect(isMainnetHost(host)).toBe(false);
+    }
+    expect(isMainnetHost("http://172.32.0.1")).toBe(true);
+  });
+
+  it("matches test network names as labels, not inside other words", () => {
+    expect(isMainnetHost("https://nile.example.com")).toBe(false);
+    expect(isMainnetHost("https://tron-testnet.example.com")).toBe(false);
+    expect(isMainnetHost("https://api.nileriver.example")).toBe(true);
+  });
 });
 
 describe("signAndSend", () => {

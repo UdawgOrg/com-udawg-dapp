@@ -229,8 +229,8 @@ export function TradeView() {
         ) : null}
         {overBalance ? <p className="wallet-note">That is more than your balance.</p> : null}
         <p className="note">
-          UDAWG v1 has no minimum-out, so the dapp re-checks the price just before you sign and stop
-          if it fell by more than 1%.
+          UDAWG v1 has no minimum-out, so the dapp re-checks the price just before you sign and
+          stops if it fell by more than 1%.
         </p>
         {address ? (
           <button
