@@ -174,3 +174,23 @@ a {
   overflow-wrap: anywhere;
   text-align: right;
 }
+
+.field {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.field input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.wallet[aria-pressed="true"] {
+  background: var(--accent);
+  color: #000;
+}

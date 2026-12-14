@@ -44,6 +44,8 @@ Sign-in lives on `/login/` (`src/lib/sso.ts`). The dapp asks `auth.udawg.com` fo
 
 `/reserve/` is the Proof-of-Reserve explorer (DAPP-02). It reads `reserve()`, `totalSupply()`, `circulatingSupply()`, `hodlSupply()`, the fees and `claimPeriod()` straight from the UDAWG v1 contract through `readUdawgV1State` in `@udawgorg/contracts`. `src/lib/tron-node.ts` is a read-only `TronWebLike` over the node HTTP API (`NEXT_PUBLIC_TRON_NODE_URL`, default `https://api.trongrid.io`, already in the CSP), so no SDK is loaded and nothing goes through an UpDawg server. TronGrid allows 300 request credits a second without a key, so the reader runs one call at a time, 250 ms apart, and waits out a 429.
 
+`/trade/` is buy and sell with the live fee tier, and the holder reward (DAPP-03). Quotes use `udawgV1QuoteBuy` and `udawgV1QuoteSell` from `@udawgorg/contracts` on the live state, with the 1% bonus on whole multiples of 108 TRX. UDAWG v1 has no minimum-out, so just before TronLink signs, the page re-reads the state and stops when the quote fell by more than 1% (`src/lib/trade.ts`). `src/lib/wallet.ts` builds the unsigned transaction with the package's builders on TronLink's own node, has TronLink sign it, and broadcasts it. It refuses unless TronLink is on mainnet. The holder card reads the balance and last claim through TronLink and offers `claimReward()` when something is claimable.
+
 ## 📈 3. Analytics
 
 The cookieless tracker loads only when the build sets `NEXT_PUBLIC_ANALYTICS=1` (D19). The shell builds without it; DAPP-05 turns it on once `com-udawg-analytics` serves the script.
@@ -140,6 +142,8 @@ src/
     ├── profile-rows.ts         # /v1/dapp/profile as bigint-formatted rows
     ├── tron-node.ts            # read-only, paced TronWebLike over the node HTTP API
     ├── reserve-rows.ts         # UDAWG v1 state as bigint-formatted rows
+    ├── trade.ts                # amount parsing, quotes, the 1% price-move guard, the reward
+    ├── wallet.ts               # build, sign in TronLink, broadcast (mainnet only)
     ├── nav.ts                  # pages and their issues
     ├── amount.ts               # bigint format for sun and UDAWG base units
     └── api.ts · api-error.ts   # apiFetch for api.udawg.com (credentials: "include")
