@@ -56,6 +56,8 @@
     "vitest:coverage": "node .devenv/deps/vitest/coverage.mjs",
     "vitest:verbose": "node .devenv/deps/vitest/verbose.mjs",
     "check": "node .devenv/deps/check/run.mjs",
+    "env:init": "node .devenv/tools/env/init.mjs",
+    "env:check": "node .devenv/tools/env/check.mjs",
     "commitlint": "node .devenv/deps/commitlint/lint.mjs",
     "lint-staged": "node .devenv/deps/lint-staged/run.mjs",
     "clean:dist": "node .devenv/utils/clean.mjs --path dist --recursive",
