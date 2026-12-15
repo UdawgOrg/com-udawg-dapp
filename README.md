@@ -143,7 +143,8 @@ src/
     ├── return-to.ts            # the only return target: auth /oauth2/authorize
     ├── profile-rows.ts         # /v1/dapp/profile as bigint-formatted rows
     ├── tron-node.ts            # read-only, paced reader: views, contract settings, energy
-    ├── tron-address.ts         # base58check ⇄ hex TRON addresses, no SDK
+    ├── tron-address.ts         # strict base58check ⇄ hex TRON addresses, no SDK
+    ├── sha256.ts               # synchronous SHA-256 for the address checksum
     ├── tokenomics.ts           # treasury, energy sponsorship and the dashboard rows
     ├── reserve-rows.ts         # UDAWG v1 state as bigint-formatted rows
     ├── trade.ts                # amount parsing, quotes, the 1% price-move guard, the reward

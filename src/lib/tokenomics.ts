@@ -49,7 +49,7 @@ export async function readTreasury(reader: NodeReader): Promise<Treasury> {
   }
   const hex = wordToHexAddress(word);
   if (hex === ZERO_ADDRESS_HEX) return { owner: null, balance: 0n };
-  const owner = await hexToBase58(hex);
+  const owner = hexToBase58(hex);
   const { balance } = await readUdawgV1Account(reader, "mainnet", owner);
   return { owner, balance };
 }

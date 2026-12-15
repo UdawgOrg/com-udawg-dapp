@@ -49,18 +49,32 @@ afterEach(() => {
 });
 
 describe("TRON addresses", () => {
-  it("round-trips a base58 address through hex", async () => {
+  it("round-trips a base58 address through hex", () => {
     for (const address of [TOKEN, CREATOR]) {
       const hex = base58ToHex(address);
       expect(hex).toMatch(/^41[0-9a-f]{40}$/);
-      await expect(hexToBase58(hex)).resolves.toBe(address);
+      expect(hexToBase58(hex)).toBe(address);
     }
   });
 
-  it("refuses values that are not TRON addresses", async () => {
+  it("refuses values that are not TRON addresses", () => {
     expect(() => base58ToHex("T0O")).toThrow(RangeError);
     expect(() => base58ToHex("1111111111111111111111111")).toThrow(RangeError);
-    await expect(hexToBase58("42".padEnd(42, "0"))).rejects.toThrow(RangeError);
+    expect(() => hexToBase58("42".padEnd(42, "0"))).toThrow(RangeError);
+  });
+
+  it("refuses leading 1 padding, which decodes to the same bytes", () => {
+    expect(() => base58ToHex(`1${TOKEN}`)).toThrow(RangeError);
+    expect(() => base58ToHex(`11${CREATOR}`)).toThrow(RangeError);
+  });
+
+  it("refuses an address whose checksum does not match", () => {
+    // Same length and prefix, one character changed: the checksum no longer matches.
+    const typo = `${TOKEN.slice(0, 10)}${TOKEN[10] === "a" ? "b" : "a"}${TOKEN.slice(11)}`;
+    expect(typo).toHaveLength(TOKEN.length);
+    expect(() => base58ToHex(typo)).toThrow(RangeError);
+    const last = TOKEN.at(-1) === "k" ? "m" : "k";
+    expect(() => base58ToHex(`${TOKEN.slice(0, -1)}${last}`)).toThrow(RangeError);
   });
 
   it("reads an address from an ABI word", () => {
