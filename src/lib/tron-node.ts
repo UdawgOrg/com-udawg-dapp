@@ -11,7 +11,7 @@
  *
  * HOW TO RUN:
  *   import { createNodeReader } from "@/lib/tron-node";
- *   const state = await readUdawgV1State(createNodeReader(), "mainnet");
+ *   const state = await readUdawgV1State(createNodeReader(), TRON_NETWORK.name);
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -21,9 +21,10 @@
 import type { TronParameter } from "@udawgorg/contracts";
 import type { NodeReader } from "./node-reader";
 import { base58ToHex } from "./tron-address";
+import { TRON_NETWORK } from "./tron-network";
 
-/** The public node the dapp reads from; the CSP allows it in connect-src. */
-export const TRON_NODE_URL = process.env.NEXT_PUBLIC_TRON_NODE_URL ?? "https://api.trongrid.io";
+/** The public node the dapp reads from (D25); the CSP allows it in connect-src. */
+export const TRON_NODE_URL = TRON_NETWORK.fullHost;
 
 /**
  * Encodes view arguments as ABI words. Reads need only uint256 and address

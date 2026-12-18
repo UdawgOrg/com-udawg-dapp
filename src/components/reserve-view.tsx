@@ -22,11 +22,12 @@ import { useCallback, useEffect, useState } from "react";
 import { subscribeLive } from "@/lib/live-socket";
 import { reserveRows } from "@/lib/reserve-rows";
 import { createNodeReader } from "@/lib/tron-node";
+import { TRON_NETWORK, explorerContract } from "../lib/tron-network";
 
 type Load =
   { state: "loading" } | { state: "error" } | { state: "ok"; data: UdawgV1State; at: Date };
 
-const TOKEN = addressOf("mainnet", "UdawgV1");
+const TOKEN = addressOf(TRON_NETWORK.name, "UdawgV1");
 
 /** One reader for the page, so every read shares its pacing queue. */
 const reader = createNodeReader();
@@ -44,7 +45,7 @@ export function ReserveView() {
   const refresh = useCallback(async () => {
     setReading(true);
     try {
-      const data = await readUdawgV1State(reader, "mainnet");
+      const data = await readUdawgV1State(reader, TRON_NETWORK.name);
       setLoad({ state: "ok", data, at: new Date() });
     } catch {
       setLoad({ state: "error" });
@@ -55,7 +56,7 @@ export function ReserveView() {
 
   useEffect(() => {
     let live = true;
-    readUdawgV1State(reader, "mainnet")
+    readUdawgV1State(reader, TRON_NETWORK.name)
       .then((data) => {
         if (live) setLoad({ state: "ok", data, at: new Date() });
       })
@@ -72,9 +73,9 @@ export function ReserveView() {
   useEffect(() => {
     let busy = false;
     return subscribeLive((event) => {
-      if (event.channel !== "reserve" || event.data.network !== "mainnet" || busy) return;
+      if (event.channel !== "reserve" || event.data.network !== TRON_NETWORK.name || busy) return;
       busy = true;
-      readUdawgV1State(reader, "mainnet")
+      readUdawgV1State(reader, TRON_NETWORK.name)
         .then((data) => {
           setLoad({ state: "ok", data, at: new Date() });
         })
@@ -89,7 +90,7 @@ export function ReserveView() {
     <>
       <p className="note">
         Read live from the UDAWG v1 contract{" "}
-        <a href={`https://tronscan.org/#/contract/${TOKEN}`} target="_blank" rel="noreferrer">
+        <a href={explorerContract(TOKEN)} target="_blank" rel="noreferrer">
           {TOKEN}
         </a>{" "}
         on TRON mainnet.

@@ -37,14 +37,13 @@ import {
 import { connectTronLink, shortAddress, type TronLinkWindow } from "@/lib/tronlink";
 import { createNodeReader } from "@/lib/tron-node";
 import { signAndSend, walletTronWeb, type SendResult } from "@/lib/wallet";
+import { TRON_NETWORK, explorerTx } from "../lib/tron-network";
 
 /** One reader for the page, so every read shares its pacing queue. */
 const reader = createNodeReader();
 
 /** Unix seconds now. */
 const nowSeconds = (): bigint => BigInt(Math.floor(Date.now() / 1000));
-
-const tronscanTx = (txid: string) => `https://tronscan.org/#/transaction/${txid}`;
 
 /** Quotes, or explains why it cannot. */
 function safeQuote(
@@ -80,7 +79,7 @@ export function TradeView() {
 
   useEffect(() => {
     let live = true;
-    readUdawgV1State(reader, "mainnet")
+    readUdawgV1State(reader, TRON_NETWORK.name)
       .then((s) => {
         if (live) setState(s);
       })
@@ -103,7 +102,7 @@ export function TradeView() {
     if (!wallet) return;
     setAddress(wallet.address);
     try {
-      const read = await readUdawgV1Account(wallet.tronWeb, "mainnet", wallet.address);
+      const read = await readUdawgV1Account(wallet.tronWeb, TRON_NETWORK.name, wallet.address);
       setReadAt(nowSeconds());
       setAccount(read);
     } catch {
@@ -128,7 +127,7 @@ export function TradeView() {
     setNote(undefined);
     setSent(undefined);
     try {
-      const fresh = await readUdawgV1State(reader, "mainnet");
+      const fresh = await readUdawgV1State(reader, TRON_NETWORK.name);
       setState(fresh);
       const freshQuote = quoteTrade(fresh, quote.side, quote.input);
       if (quoteMoved(quote, freshQuote)) {
@@ -139,8 +138,8 @@ export function TradeView() {
       }
       const result = await signAndSend(window as TronLinkWindow, (tw, from) =>
         quote.side === "buy"
-          ? buildUdawgV1Buy(tw, "mainnet", from, quote.input)
-          : buildUdawgV1Sell(tw, "mainnet", from, quote.input),
+          ? buildUdawgV1Buy(tw, TRON_NETWORK.name, from, quote.input)
+          : buildUdawgV1Sell(tw, TRON_NETWORK.name, from, quote.input),
       );
       setSent(result);
       if (result.status === "sent") {
@@ -158,7 +157,7 @@ export function TradeView() {
     setBusy(true);
     setSent(undefined);
     const result = await signAndSend(window as TronLinkWindow, (tw, from) =>
-      buildUdawgV1ClaimReward(tw, "mainnet", from),
+      buildUdawgV1ClaimReward(tw, TRON_NETWORK.name, from),
     );
     setSent(result);
     if (result.status === "sent") await loadAccount();
@@ -258,7 +257,7 @@ export function TradeView() {
         {sent?.status === "sent" ? (
           <p role="status">
             Sent.{" "}
-            <a href={tronscanTx(sent.txid)} target="_blank" rel="noreferrer">
+            <a href={explorerTx(sent.txid)} target="_blank" rel="noreferrer">
               View it on Tronscan
             </a>
             .

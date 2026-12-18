@@ -24,6 +24,7 @@ import {
   type Treasury,
 } from "@/lib/tokenomics";
 import { createNodeReader } from "@/lib/tron-node";
+import { TRON_NETWORK } from "../lib/tron-network";
 
 /** One reader for the page, so every read shares its pacing queue. */
 const reader = createNodeReader();
@@ -41,7 +42,7 @@ type Load =
 
 /** Reads everything; only the state read is required. */
 async function readAll(): Promise<Load> {
-  const data = await readUdawgV1State(reader, "mainnet");
+  const data = await readUdawgV1State(reader, TRON_NETWORK.name);
   const treasury = await readTreasury(reader).catch(() => undefined);
   const energy = await readEnergyView(reader).catch(() => undefined);
   return { state: "ok", data, treasury, energy, at: new Date() };
