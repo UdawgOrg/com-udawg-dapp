@@ -9,7 +9,7 @@
 # 🔁 Moves to UdawgOrg/com-udawg-infra reusable-release.yml with
 #    `kind: assets` (TEMPLATES §2) once INFRA-05 ships it. That workflow
 #    also runs `npm run deploy:static` on the Swarm manager over Tailscale.
-# 📈 DAPP-05 sets `ARG NEXT_PUBLIC_ANALYTICS="1"` in the Dockerfile; until then the tracker is off.
+# 📈 The release image loads the cookieless tracker (DAPP-05, D19) through `--analytics`.
 # ▶️ Example trigger: `npm run git:tag:version -- --push` on main.
 # =============================================================================
 
@@ -43,7 +43,7 @@ jobs:
       - id: check
         run: npm run check
       # 🐳 build: the assets target, tagged for ghcr.io
-      - run: npm run docker:assets:build -- --tag "$IMAGE"
+      - run: npm run docker:assets:build -- --tag "$IMAGE" --analytics
       # 🔍 verify: /out holds index.html, 404.html, _next/, reserve/, trade/, profile/
       - run: npm run docker:assets:verify -- --tag "$IMAGE"
       # 🔑 login: ghcr.io with the workflow token (no stored secret)

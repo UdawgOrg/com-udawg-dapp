@@ -7,6 +7,8 @@
  * node, with no UpDawg server in between. Visitors can check the
  * numbers themselves on Tronscan. Reads are paced for the public
  * node's rate limit, so the first load can take a few seconds.
+ * A reserve event on wss://api.udawg.com/v1/ws (DAPP-05) triggers a
+ * fresh read; the numbers still come from the contract.
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -17,6 +19,7 @@
 
 import { addressOf, readUdawgV1State, type UdawgV1State } from "@udawgorg/contracts";
 import { useCallback, useEffect, useState } from "react";
+import { subscribeLive } from "@/lib/live-socket";
 import { reserveRows } from "@/lib/reserve-rows";
 import { createNodeReader } from "@/lib/tron-node";
 
@@ -62,6 +65,24 @@ export function ReserveView() {
     return () => {
       live = false;
     };
+  }, []);
+
+  // A reserve event from com-udawg-api (DAPP-05) means the contract moved:
+  // read it again, unless a read is already running.
+  useEffect(() => {
+    let busy = false;
+    return subscribeLive((event) => {
+      if (event.channel !== "reserve" || event.data.network !== "mainnet" || busy) return;
+      busy = true;
+      readUdawgV1State(reader, "mainnet")
+        .then((data) => {
+          setLoad({ state: "ok", data, at: new Date() });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          busy = false;
+        });
+    });
   }, []);
 
   return (
