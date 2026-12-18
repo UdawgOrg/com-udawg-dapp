@@ -22,7 +22,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { parseTradeAmount, pendingReward, quoteMoved, quoteTrade } from "../../src/lib/trade";
 import type { TronLinkWindow } from "../../src/lib/tronlink";
-import { isMainnetHost, signAndSend } from "../../src/lib/wallet";
+import { isMainnetHost, isNetworkHost, signAndSend } from "../../src/lib/wallet";
 
 const ADDRESS = "TFLBD1LgA9aqeJqiiUnHAd9q3CUpqvop3k";
 const STATE: UdawgV1State = {
@@ -108,6 +108,17 @@ describe("pendingReward", () => {
     const day = pendingReward(STATE, account, 1_800_086_400n);
     expect(day.fromPool).toBe(STATE.hodlSupply / 2n);
     expect(day.minted).toBe(day.fromPool + day.inflation);
+  });
+});
+
+describe("isNetworkHost", () => {
+  it("matches mainnet with isMainnetHost and Shasta by its label", () => {
+    expect(isNetworkHost("https://api.trongrid.io", "mainnet")).toBe(true);
+    expect(isNetworkHost("https://api.shasta.trongrid.io", "mainnet")).toBe(false);
+    expect(isNetworkHost("https://api.shasta.trongrid.io", "shasta")).toBe(true);
+    expect(isNetworkHost("https://api.trongrid.io", "shasta")).toBe(false);
+    expect(isNetworkHost("https://nile.trongrid.io", "shasta")).toBe(false);
+    expect(isNetworkHost(undefined, "shasta")).toBe(false);
   });
 });
 

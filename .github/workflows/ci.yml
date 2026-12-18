@@ -36,3 +36,5 @@ jobs:
       - uses: ./.github/actions/setup
       # ✅ check: full CI gate via package.scripts → .devenv
       - run: npm run check
+        env:
+          NEXT_PUBLIC_TRON_NETWORK: mainnet

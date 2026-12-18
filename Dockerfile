@@ -20,6 +20,11 @@ COPY . .
 #    --build-arg (DAPP-05, D19). A local build leaves it empty, so no tracker.
 ARG NEXT_PUBLIC_ANALYTICS=""
 ENV NEXT_PUBLIC_ANALYTICS=$NEXT_PUBLIC_ANALYTICS
+# D25: the production image reads mainnet; a dev build passes shasta.
+ARG NEXT_PUBLIC_TRON_NETWORK=mainnet
+ENV NEXT_PUBLIC_TRON_NETWORK=$NEXT_PUBLIC_TRON_NETWORK
+ARG NEXT_PUBLIC_TRON_NODE_URL=""
+ENV NEXT_PUBLIC_TRON_NODE_URL=$NEXT_PUBLIC_TRON_NODE_URL
 RUN npm run build
 
 FROM scratch AS assets

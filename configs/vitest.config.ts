@@ -20,6 +20,8 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 export default defineConfig({
   root,
   test: {
+    // D25: a blank NEXT_PUBLIC_TRON_NETWORK fails, so the tests pin mainnet.
+    env: { NEXT_PUBLIC_TRON_NETWORK: "mainnet" },
     pool: "vmForks",
     include: [
       "tests/unit/**/*.test.ts",

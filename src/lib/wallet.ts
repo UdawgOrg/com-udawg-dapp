@@ -9,7 +9,7 @@
  *
  * HOW TO RUN:
  *   import { walletTronWeb, signAndSend } from "@/lib/wallet";
- *   const result = await signAndSend(window, (tw, from) => buildUdawgV1Buy(tw, "mainnet", from, sun));
+ *   const result = await signAndSend(window, (tw, from) => buildUdawgV1Buy(tw, TRON_NETWORK.name, from, sun));
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.
@@ -21,6 +21,8 @@ import type { BuildTransaction } from "./build-transaction";
 import type { SendResult } from "./send-result";
 import { detectTronLink, selectedAddress, type TronLinkWindow } from "./tronlink";
 import type { WalletTronWeb } from "./wallet-tron-web";
+import type { Network } from "@udawgorg/contracts";
+import { TRON_NETWORK } from "./tron-network";
 
 export type { BuildTransaction, SendResult, WalletTronWeb };
 
@@ -36,6 +38,23 @@ export function isMainnetHost(host: string | undefined): boolean {
   if (TEST_NETWORK.test(name)) return false;
   return !isLocalOrPrivate(name);
 }
+
+/**
+ * Tells whether TronLink's node is on the given network: mainnet by
+ * {@link isMainnetHost}, Shasta by a `shasta` label in the hostname.
+ *
+ * @param host - `tronWeb.fullNode.host`.
+ * @param network - The network this build runs on.
+ * @returns True when the node is on that network.
+ */
+export function isNetworkHost(host: string | undefined, network: Network): boolean {
+  if (network === "mainnet") return isMainnetHost(host);
+  const name = hostnameOf(host);
+  return name !== undefined && SHASTA.test(name);
+}
+
+/** The Shasta label in a node's hostname. */
+const SHASTA = /(^|[.-])shasta([.-]|$)/;
 
 /** Names of TRON test networks in a node's hostname. */
 const TEST_NETWORK = /(^|[.-])(nile|nileex|shasta|testnet)([.-]|$)/;
@@ -114,11 +133,11 @@ export async function signAndSend(
   ) {
     return { status: "failed", reason: "no-wallet", message: "Connect and unlock TronLink first." };
   }
-  if (!isMainnetHost(tronWeb.fullNode?.host)) {
+  if (!isNetworkHost(tronWeb.fullNode?.host, TRON_NETWORK.name)) {
     return {
       status: "failed",
       reason: "wrong-network",
-      message: "Switch TronLink to TRON Mainnet, where UDAWG v1 lives.",
+      message: `Switch TronLink to ${TRON_NETWORK.label}, where this UDAWG v1 lives.`,
     };
   }
   let unsigned: unknown;

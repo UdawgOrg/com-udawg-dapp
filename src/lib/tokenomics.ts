@@ -31,6 +31,7 @@ import { formatFeePoints, udawgPerTrxBase } from "./reserve-rows";
 import { ZERO_ADDRESS_HEX, hexToBase58, wordToHexAddress } from "./tron-address";
 import type { Treasury } from "./treasury";
 import { shortAddress } from "./tronlink";
+import { TRON_NETWORK } from "./tron-network";
 
 export type { EnergyView, Treasury };
 
@@ -41,7 +42,7 @@ export type { EnergyView, Treasury };
  * @returns The owner (null when renounced) and its balance.
  */
 export async function readTreasury(reader: NodeReader): Promise<Treasury> {
-  const token = addressOf("mainnet", "UdawgV1");
+  const token = addressOf(TRON_NETWORK.name, "UdawgV1");
   const answer = await reader.transactionBuilder.triggerConstantContract(token, "owner()", {}, []);
   const word = answer.constant_result?.[0];
   if (answer.result.result !== true || word === undefined) {
@@ -50,7 +51,7 @@ export async function readTreasury(reader: NodeReader): Promise<Treasury> {
   const hex = wordToHexAddress(word);
   if (hex === ZERO_ADDRESS_HEX) return { owner: null, balance: 0n };
   const owner = hexToBase58(hex);
-  const { balance } = await readUdawgV1Account(reader, "mainnet", owner);
+  const { balance } = await readUdawgV1Account(reader, TRON_NETWORK.name, owner);
   return { owner, balance };
 }
 
@@ -94,7 +95,7 @@ export function energyViewFrom(
  */
 export async function readEnergyView(reader: NodeReader): Promise<EnergyView> {
   const config = parseSponsorship();
-  const samples = await readEnergyMetrics(reader, "mainnet", config);
+  const samples = await readEnergyMetrics(reader, TRON_NETWORK.name, config);
   return energyViewFrom(samples, config.mainnet?.sponsorAccount ?? null);
 }
 
