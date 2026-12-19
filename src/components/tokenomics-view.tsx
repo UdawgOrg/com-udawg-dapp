@@ -16,6 +16,8 @@
 
 import { readUdawgV1State, type UdawgV1State } from "@udawgorg/contracts";
 import { useCallback, useEffect, useState } from "react";
+import { PriceHistoryCard } from "@/components/price-history-card";
+import type { SupplyTotals } from "@/lib/supply-totals";
 import {
   readEnergyView,
   readTreasury,
@@ -23,6 +25,7 @@ import {
   type EnergyView,
   type Treasury,
 } from "@/lib/tokenomics";
+import { burnsSection, readSupplyTotals } from "@/lib/tokenomics-indexed";
 import { createNodeReader } from "@/lib/tron-node";
 import { TRON_NETWORK } from "../lib/tron-network";
 
@@ -37,15 +40,17 @@ type Load =
       data: UdawgV1State;
       treasury: Treasury | undefined;
       energy: EnergyView | undefined;
+      supplyTotals: SupplyTotals | null | undefined;
       at: Date;
     };
 
-/** Reads everything; only the state read is required. */
+/** Reads everything; only the chain state read is required. */
 async function readAll(): Promise<Load> {
   const data = await readUdawgV1State(reader, TRON_NETWORK.name);
   const treasury = await readTreasury(reader).catch(() => undefined);
   const energy = await readEnergyView(reader).catch(() => undefined);
-  return { state: "ok", data, treasury, energy, at: new Date() };
+  const supplyTotals = await readSupplyTotals().catch(() => undefined);
+  return { state: "ok", data, treasury, energy, supplyTotals, at: new Date() };
 }
 
 /**
@@ -56,9 +61,11 @@ async function readAll(): Promise<Load> {
 export function TokenomicsView() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [reading, setReading] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const refresh = useCallback(async () => {
     setReading(true);
+    setRefreshKey((k) => k + 1);
     try {
       setLoad(await readAll());
     } catch {
@@ -102,7 +109,32 @@ export function TokenomicsView() {
                 </dl>
               </li>
             ))}
+            <li className="card">
+              <h2>Burns and unminted fees (indexed)</h2>
+              {load.supplyTotals === undefined ? (
+                <p className="note">Could not be read from the indexed API right now.</p>
+              ) : load.supplyTotals === null ? (
+                <p className="note">Burn history is not indexed yet.</p>
+              ) : (
+                <>
+                  <dl className="facts">
+                    {burnsSection(load.supplyTotals).rows.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="note">
+                    {load.supplyTotals.completeFromGenesis
+                      ? "Indexed from UDAWG v1 genesis."
+                      : load.supplyTotals.retentionNote}
+                  </p>
+                </>
+              )}
+            </li>
           </ul>
+          <PriceHistoryCard refreshKey={refreshKey} />
           <p className="note">
             Read at {load.at.toLocaleTimeString()}. Moving UDAWG between holders, the treasury
             included, never changes the price: only buys, sells and burns do.
