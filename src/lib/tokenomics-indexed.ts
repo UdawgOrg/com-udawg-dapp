@@ -6,6 +6,10 @@
  * `GET /v1/dapp/tokenomics/history`. Every amount stays a bigint
  * and is formatted only for display (D14).
  *
+ * Both readers check the payload first (`parseSupplyTotals`,
+ * `parsePriceHistory`), so a malformed amount rejects and the card
+ * shows its fallback note instead of throwing during render.
+ *
  * HOW TO RUN:
  *   import { readSupplyTotals, readPriceHistory, burnsSection, buildPriceChart } from "@/lib/tokenomics-indexed";
  *
@@ -62,24 +66,106 @@ export function buildHistoryPath(rangeKey: HistoryRangeKey, now: Date = new Date
   return `/v1/dapp/tokenomics/history?${params.toString()}`;
 }
 
+const SUPPLY_AMOUNT_FIELDS = [
+  "burnedToZeroBase",
+  "donatedToPoolBase",
+  "permanentBurnedBase",
+  "directBurnedBase",
+  "sellBurnedBase",
+  "buyFeeUnmintedMinBase",
+  "buyFeeUnmintedMaxBase",
+] as const;
+
+const POINT_AMOUNT_FIELDS = [
+  "trxReserveSun",
+  "totalSupplyBase",
+  "hodlSupplyBase",
+  "priceSunPerTrillion",
+  "minPriceSunPerTrillion",
+  "maxPriceSunPerTrillion",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requireAmount(record: Record<string, unknown>, field: string, where: string): void {
+  const value = record[field];
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    throw new TypeError(`${where}.${field} is not a whole base-unit string`);
+  }
+}
+
+function requireString(record: Record<string, unknown>, field: string, where: string): void {
+  if (typeof record[field] !== "string") {
+    throw new TypeError(`${where}.${field} is not a string`);
+  }
+}
+
+/**
+ * Checks an API `supplyTotals` value before it reaches the burns card.
+ *
+ * @param raw - The `supplyTotals` field from `GET /v1/dapp/tokenomics`.
+ * @returns The totals, or `null` when the API has not indexed any yet.
+ * @throws TypeError when an amount is not a whole non-negative decimal string,
+ *   `eventCount` is not a non-negative safe integer, or a text field is missing.
+ */
+export function parseSupplyTotals(raw: unknown): SupplyTotals | null {
+  if (raw === null || raw === undefined) return null;
+  if (!isRecord(raw)) throw new TypeError("supplyTotals is not an object");
+  for (const field of SUPPLY_AMOUNT_FIELDS) requireAmount(raw, field, "supplyTotals");
+  const count = raw.eventCount;
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+    throw new TypeError("supplyTotals.eventCount is not a non-negative whole number");
+  }
+  requireString(raw, "network", "supplyTotals");
+  requireString(raw, "retentionNote", "supplyTotals");
+  if (typeof raw.completeFromGenesis !== "boolean") {
+    throw new TypeError("supplyTotals.completeFromGenesis is not a boolean");
+  }
+  return raw as unknown as SupplyTotals;
+}
+
+/**
+ * Checks an API price history response before it reaches the chart.
+ *
+ * @param raw - The body of `GET /v1/dapp/tokenomics/history`.
+ * @returns The response with every point checked.
+ * @throws TypeError when `points` is not an array, or a point has a malformed
+ *   amount or a missing `bucketStart` / `capturedAt` string.
+ */
+export function parsePriceHistory(raw: unknown): PriceHistoryResponse {
+  if (!isRecord(raw)) throw new TypeError("price history is not an object");
+  const points = raw.points;
+  if (!Array.isArray(points)) throw new TypeError("price history points is not an array");
+  points.forEach((point: unknown, index) => {
+    const where = `points[${String(index)}]`;
+    if (!isRecord(point)) throw new TypeError(`${where} is not an object`);
+    for (const field of POINT_AMOUNT_FIELDS) requireAmount(point, field, where);
+    requireString(point, "bucketStart", where);
+    requireString(point, "capturedAt", where);
+  });
+  return raw as unknown as PriceHistoryResponse;
+}
+
 /**
  * Reads cumulative burn and unminted buy-fee totals from `com-udawg-api`.
+ * A malformed payload rejects, so the card shows its fallback note.
  */
 export async function readSupplyTotals(): Promise<SupplyTotals | null> {
-  const data = await apiFetch<{ supplyTotals?: SupplyTotals | null }>(
-    "/v1/dapp/tokenomics?limit=1",
-  );
-  return data.supplyTotals ?? null;
+  const data = await apiFetch<unknown>("/v1/dapp/tokenomics?limit=1");
+  return parseSupplyTotals(isRecord(data) ? data.supplyTotals : undefined);
 }
 
 /**
  * Reads ranged, UTC-bucketed price history from `com-udawg-api`.
+ * A malformed payload rejects, so the card shows its fallback note.
  */
 export async function readPriceHistory(
   rangeKey: HistoryRangeKey,
   now: Date = new Date(),
 ): Promise<PriceHistoryResponse> {
-  return await apiFetch<PriceHistoryResponse>(buildHistoryPath(rangeKey, now));
+  return parsePriceHistory(await apiFetch<unknown>(buildHistoryPath(rangeKey, now)));
 }
 
 /**

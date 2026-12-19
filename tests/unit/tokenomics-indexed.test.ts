@@ -20,6 +20,8 @@ import {
   buildHistoryPath,
   buildPriceChart,
   burnsSection,
+  parsePriceHistory,
+  parseSupplyTotals,
   readPriceHistory,
   readSupplyTotals,
 } from "../../src/lib/tokenomics-indexed";
@@ -143,5 +145,84 @@ describe("price history helpers", () => {
     const history = await readPriceHistory("7d", new Date("2026-12-19T00:00:00.000Z"));
     expect(history.points).toHaveLength(2);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("malformed indexed payloads (dapp #29)", () => {
+  const SAMPLE_HISTORY = {
+    network: "mainnet",
+    bucket: "1h",
+    from: null,
+    to: null,
+    limit: 168,
+    maxPoints: 500,
+    source: "snapshot",
+    truncated: false,
+    points: SAMPLE_POINTS,
+  };
+
+  it("accepts valid totals, and treats a missing or null supplyTotals as not indexed", () => {
+    expect(parseSupplyTotals(SAMPLE_TOTALS)).toEqual(SAMPLE_TOTALS);
+    expect(parseSupplyTotals(null)).toBeNull();
+    expect(parseSupplyTotals(undefined)).toBeNull();
+  });
+
+  it.each([
+    ["a decimal amount", { permanentBurnedBase: "1.5" }],
+    ["a negative amount", { sellBurnedBase: "-1" }],
+    ["an empty amount", { directBurnedBase: "" }],
+    ["a number amount", { burnedToZeroBase: 10_000_000 }],
+    ["a null amount", { donatedToPoolBase: null }],
+    ["a missing amount", { buyFeeUnmintedMaxBase: undefined }],
+    ["a fractional eventCount", { eventCount: 1.5 }],
+    ["a negative eventCount", { eventCount: -1 }],
+    ["a string eventCount", { eventCount: "12" }],
+    ["an unsafe eventCount", { eventCount: Number.MAX_SAFE_INTEGER + 1 }],
+    ["a null retentionNote", { retentionNote: null }],
+    ["a missing completeFromGenesis", { completeFromGenesis: undefined }],
+  ])("rejects supplyTotals with %s", (_label, patch) => {
+    expect(() => parseSupplyTotals({ ...SAMPLE_TOTALS, ...patch })).toThrow(TypeError);
+  });
+
+  it("rejects a supplyTotals that is not an object", () => {
+    expect(() => parseSupplyTotals("1000")).toThrow(TypeError);
+    expect(() => parseSupplyTotals([SAMPLE_TOTALS])).toThrow(TypeError);
+  });
+
+  it("accepts a valid history and rejects a missing points array", () => {
+    expect(parsePriceHistory(SAMPLE_HISTORY).points).toHaveLength(2);
+    expect(() => parsePriceHistory({ ...SAMPLE_HISTORY, points: null })).toThrow(TypeError);
+    expect(() => parsePriceHistory(null)).toThrow(TypeError);
+  });
+
+  it.each([
+    ["a malformed price", { priceSunPerTrillion: "12abc" }],
+    ["a null low", { minPriceSunPerTrillion: null }],
+    ["a number high", { maxPriceSunPerTrillion: 9 }],
+    ["a missing bucketStart", { bucketStart: undefined }],
+    ["a null capturedAt", { capturedAt: null }],
+  ])("rejects a history point with %s", (_label, patch) => {
+    const points = [SAMPLE_POINTS[0], { ...SAMPLE_POINTS[1], ...patch }];
+    expect(() => parsePriceHistory({ ...SAMPLE_HISTORY, points })).toThrow(TypeError);
+  });
+
+  it("rejects malformed payloads in the readers, so each card falls back instead of crashing", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json({ supplyTotals: { ...SAMPLE_TOTALS, permanentBurnedBase: "oops" } }),
+      )
+      .mockResolvedValueOnce(Response.json({ supplyTotals: null }))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...SAMPLE_HISTORY,
+          points: [{ ...SAMPLE_POINTS[0], priceSunPerTrillion: null }],
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(readSupplyTotals()).rejects.toThrow(TypeError);
+    await expect(readSupplyTotals()).resolves.toBeNull();
+    await expect(readPriceHistory("24h")).rejects.toThrow(TypeError);
   });
 });
