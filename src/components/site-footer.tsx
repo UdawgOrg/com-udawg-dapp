@@ -8,6 +8,8 @@
  * SPDX-License-Identifier: Apache-2.0
  * ============================================================== */
 
+import { AuditNotice } from "./audit-notice";
+
 /**
  * The footer shown on every page.
  *
@@ -16,6 +18,7 @@
 export function SiteFooter() {
   return (
     <footer className="site-footer">
+      <AuditNotice />
       <p>
         Non-custodial: TronLink signs every transaction in your browser, and the dapp never holds a
         key.

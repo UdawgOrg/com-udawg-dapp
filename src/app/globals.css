@@ -149,6 +149,16 @@ a {
   text-align: center;
 }
 
+.audit-notice {
+  max-width: 48rem;
+  margin: 0 auto 1rem;
+  padding: 0.65rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  color: var(--foreground);
+  font-size: 0.9rem;
+}
+
 .login {
   max-width: 32rem;
 }
