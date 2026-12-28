@@ -1,8 +1,10 @@
 /** ==============================================================
  * 🛡️ Audit notice
  * ---------------------------------------------------------------
- * Always-visible disclosure that UDAWG v2 is not externally audited
- * yet, linking to the contracts README "Audit status" section.
+ * Disclosure that UDAWG v2 is not externally audited yet, linking to
+ * the contracts README "Audit status" section. No page renders it
+ * while UDAWG v2 is deferred (D17); the footer shows it again once
+ * v2 is deployed.
  *
  * ---------------------------------------------------------------
  * Copyright 2026 Astitv Singh <https://github.com/astitvsingh>.

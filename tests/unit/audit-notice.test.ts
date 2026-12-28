@@ -3,7 +3,7 @@
  * ---------------------------------------------------------------
  * Pins the UDAWG v2 external-audit disclosure to a single constant,
  * verifies it renders with the contracts README link, and checks that
- * the shared footer (and therefore every page) includes it.
+ * the shared footer leaves it out while UDAWG v2 is deferred (D17).
  *
  * HOW TO RUN:
  *   npm run vitest:run
@@ -33,10 +33,10 @@ describe("AuditNotice", () => {
     expect(html).toContain('rel="noopener noreferrer"');
   });
 
-  it("is rendered inside SiteFooter so every page displays it", () => {
+  it("is left out of SiteFooter while UDAWG v2 is deferred", () => {
     const html = renderToStaticMarkup(SiteFooter());
-    expect(html).toContain(UDAWG_V2_AUDIT_NOTICE);
-    expect(html).toContain(`href="${AUDIT_STATUS_URL}"`);
+    expect(html).not.toContain(UDAWG_V2_AUDIT_NOTICE);
+    expect(html).not.toContain("UDAWG v2");
   });
 
   it("keeps RootLayout rendering SiteFooter", () => {
